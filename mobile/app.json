@@ -20,6 +20,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Maathu listens only while you hold the talk button, to translate what you say."
+        }
+      ]
+    
+    ]
   }
 }
