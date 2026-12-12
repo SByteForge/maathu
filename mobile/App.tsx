@@ -3,36 +3,44 @@ import { StatusBar } from 'expo-status-bar';
 import { Button, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   AudioModule,
-  RecordingPresets,          // NEW
-  setAudioModeAsync,         // NEW
-  useAudioRecorder,          // NEW
-  useAudioRecorderState,     // NEW
+  RecordingPresets,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioRecorder,
+  useAudioRecorderState,
 } from 'expo-audio';
 
 type MicStatus = 'unknown' | 'granted' | 'denied';
 
 export default function App() {
   const [micStatus, setMicStatus] = useState<MicStatus>('unknown');
-  const [lastUri, setLastUri] = useState<string | null>(null);   // NEW
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY); // NEW
-  const recorderState = useAudioRecorderState(recorder);           // NEW
+  const [lastUri, setLastUri] = useState<string | null>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(recorder);
+  const player = useAudioPlayer(null);
 
   async function askForMic() {
     const result = await AudioModule.requestRecordingPermissionsAsync();
-    if (result.granted) {
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true }); // NEW
-    }
     setMicStatus(result.granted ? 'granted' : 'denied');
   }
 
-  async function startRecording() {   // NEW
+  async function startRecording() {
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
   }
 
-  async function stopRecording() {    // NEW
+  async function stopRecording() {
     await recorder.stop();
     setLastUri(recorder.uri);
+  }
+
+  async function playLast() {
+    if (!lastUri) return;
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+    player.replace({ uri: lastUri });
+    player.seekTo(0);
+    player.play();
   }
 
   return (
@@ -45,7 +53,7 @@ export default function App() {
       )}
       {micStatus === 'unknown' && <Button title="Allow microphone" onPress={askForMic} />}
 
-      {micStatus === 'granted' && (   // NEW
+      {micStatus === 'granted' && (
         <Pressable
           onPressIn={startRecording}
           onPressOut={stopRecording}
@@ -57,6 +65,7 @@ export default function App() {
         </Pressable>
       )}
 
+      {lastUri && <Button title="▶ Play last recording" onPress={playLast} />}
       {lastUri && <Text style={styles.uri}>Saved: {lastUri}</Text>}
       <StatusBar style="auto" />
     </View>
