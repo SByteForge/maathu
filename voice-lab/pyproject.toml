@@ -1,0 +1,25 @@
+[project]
+name = "voice-lab"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "SByteForge", email = "knowledgevillage1093@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate>=1.16.0",
+    "librosa>=1.0.1",
+    "pillow>=13.0.0",
+    "soundfile>=0.14.0",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+    "transformers>=5.10.1",
+]
+
+[project.scripts]
+voice-lab = "voice_lab:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
