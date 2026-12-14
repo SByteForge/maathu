@@ -9,10 +9,14 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.16.0",
+    "indictranstoolkit>=1.1.1",
     "librosa>=1.0.1",
+    "onnx>=1.23.2",
+    "onnxruntime>=1.32.0",
     "pillow>=13.0.0",
     "soundfile>=0.14.0",
     "torch>=2.15.0",
+    "torchaudio>=2.11.1",
     "torchvision>=0.29.2",
     "transformers>=5.10.1",
 ]

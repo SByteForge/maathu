@@ -37,3 +37,22 @@ Open question: non-native accent may be a confounding factor, so Test 2 uses nat
 Compare against a specialist pipeline (AI4Bharat IndicConformer + IndicTrans2) on the same clips.
 
 Data: FLEURS, Google, CC-BY-4.0.
+
+## Test 3: specialist pipeline on the same 5 FLEURS clips
+
+Pipeline: `ai4bharat/indic-conformer-600m-multilingual` (CTC) → `ai4bharat/indictrans2-indic-en-dist-200M`, separate env `indic-lab` (transformers < 5), `use_cache=False`.
+
+| Reference | Specialist | Gemma 4 E2B |
+| --- | --- | --- |
+| U.S. President George W. Bush welcomed the announcement. | U.S. President George W. Bush welcomed | welcomed. (same) |
+| The first cases ... reported in late July. | The first case of the disease this season was reported in late July. | "disease model ... arrived in July" |
+| Most of the life of the Hebrew family happened in the open air. | Much of the life of the Hebrew family was spent in the open environment | "free environment" |
+| That didn't seem to make sense to me; it certainly wasn't fair. | It doesn't seem to make any sense, it really isn't. | "this is also strange" |
+| Then, Lakkha Singh took the lead in singing the bhajans. | Laka Singh then went on to sing bhajans | "running behind" (fail) |
+
+**Score:** specialist 5/5 meaning correct (minor wording gaps) vs Gemma 2/5.
+**Hearing:** IndicConformer transcripts match the Kannada nearly word for word (punctuation dropped, one name spelling).
+**Latency:** hear 0.3–0.6 s + translate 0.3–0.6 s after a ~8 s first-call warm-up.
+**Note:** "the announcement" is not in the Kannada source sentence, so both models were right to omit it; references can be imperfect.
+
+**Decision (provisional):** specialist pipeline is the Kannada path; Gemma stays useful for Hindi and as a general fallback. Re-test with conversational, code-mixed speech before deciding for good.

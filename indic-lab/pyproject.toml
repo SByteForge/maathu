@@ -1,0 +1,26 @@
+[project]
+name = "indic-lab"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "SByteForge", email = "knowledgevillage1093@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "indictranstoolkit>=1.1.1",
+    "librosa>=1.0.1",
+    "onnx>=1.23.2",
+    "onnxruntime>=1.32.0",
+    "sentencepiece>=0.2.3",
+    "torch>=2.15.0",
+    "torchaudio>=2.11.1",
+    "transformers<5",
+]
+
+[project.scripts]
+indic-lab = "indic_lab:main"
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
