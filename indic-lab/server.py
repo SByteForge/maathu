@@ -1,13 +1,15 @@
 """Maathu API: Kannada speech in, Kannada text + English translation out.
 
-Run:   uv run uvicorn server:app --port 8000
+Run:   uv run uvicorn server:app --host 0.0.0.0 --port 8000
+       (--host 0.0.0.0 lets other devices on your Wi-Fi, like the iPhone, reach it)
 Docs:  http://localhost:8000/docs
 """
 import io
 import time
 from contextlib import asynccontextmanager
 
-import librosa
+import av
+import numpy as np
 import torch
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from transformers import AutoModel, AutoModelForSeq2SeqLM, AutoTokenizer
@@ -19,7 +21,12 @@ except ImportError:
 
 ASR_ID = "ai4bharat/indic-conformer-600m-multilingual"
 MT_ID = "ai4bharat/indictrans2-indic-en-dist-200M"
-DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
+if torch.cuda.is_available():
+    DEVICE = "cuda"  # NVIDIA server
+elif torch.backends.mps.is_available():
+    DEVICE = "mps"  # Apple Silicon Mac
+else:
+    DEVICE = "cpu"  # last resort: works everywhere, but slow
 SAMPLE_RATE = 16000
 MAX_SECONDS = 30
 
@@ -40,6 +47,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Maathu API", version="0.1.0", lifespan=lifespan)
+
+
+def decode_audio(data: bytes) -> np.ndarray:
+    """Any common audio format (m4a from iPhone, wav, mp3) -> 16 kHz mono float32 samples."""
+    with av.open(io.BytesIO(data)) as container:
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
+        chunks = []
+        for frame in container.decode(audio=0):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray().reshape(-1))
+        for out in resampler.resample(None):  # flush what's left inside the resampler
+            chunks.append(out.to_ndarray().reshape(-1))
+    return np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
 
 
 def transcribe(wav: torch.Tensor) -> str:
@@ -67,14 +87,16 @@ def health() -> dict:
 
 @app.post("/v1/translate-speech")
 def translate_speech(audio: UploadFile = File(...)) -> dict:
-    """Upload a WAV file of Kannada speech; get the transcript and English translation."""
+    """Upload Kannada speech (m4a, wav or mp3); get the transcript and English translation."""
     data = audio.file.read()
     if not data:
         raise HTTPException(status_code=400, detail="Audio file is empty.")
     try:
-        samples, _ = librosa.load(io.BytesIO(data), sr=SAMPLE_RATE, mono=True)
+        samples = decode_audio(data)
     except Exception:
-        raise HTTPException(status_code=415, detail="Could not read audio. Send a WAV file.")
+        raise HTTPException(status_code=415, detail="Could not read audio. Send m4a, wav or mp3.")
+    if len(samples) < SAMPLE_RATE // 2:
+        raise HTTPException(status_code=400, detail="Audio too short (under 0.5 seconds).")
     if len(samples) > MAX_SECONDS * SAMPLE_RATE:
         raise HTTPException(status_code=413, detail=f"Audio longer than {MAX_SECONDS} seconds.")
 
